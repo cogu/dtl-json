@@ -46,6 +46,7 @@ static void test_json_write_string(CuTest* tc);
 static void test_json_write_string_list_no_indent(CuTest* tc);
 static void test_json_write_string_list_with_indent(CuTest* tc);
 static void test_json_write_utf8_string_list_with_indent(CuTest* tc);
+static void test_json_write_escaped_strings_and_roundtrip(CuTest* tc);
 static void test_json_dump_file(CuTest* tc);
 static void test_json_write_null_args(CuTest* tc);
 
@@ -75,6 +76,7 @@ CuSuite* testsuite_dtl_json_writer(void)
    SUITE_ADD_TEST(suite, test_json_write_string_list_no_indent);
    SUITE_ADD_TEST(suite, test_json_write_string_list_with_indent);
    SUITE_ADD_TEST(suite, test_json_write_utf8_string_list_with_indent);
+   SUITE_ADD_TEST(suite, test_json_write_escaped_strings_and_roundtrip);
    SUITE_ADD_TEST(suite, test_json_dump_file);
    SUITE_ADD_TEST(suite, test_json_write_null_args);
 
@@ -669,4 +671,60 @@ static void test_json_write_null_args(CuTest* tc)
 {
    CuAssertPtrEquals(tc, NULL, dtl_json_dumps(NULL, 0, false));
    CuAssertTrue(tc, dtl_json_dump(NULL, NULL, 0, false) != DTL_NO_ERROR);
+}
+
+static void test_json_write_escaped_strings_and_roundtrip(CuTest* tc)
+{
+   dtl_hv_t *hv = dtl_hv_new();
+   CuAssertPtrNotNull(tc, hv);
+
+   // String with quotes, backslashes, whitespace escapes, control char 0x01, and UTF-8
+   const char *raw_val = "line1\nline2\t\"quoted\"\\path\r\b\f\x01Malm\xC3\xB6";
+   dtl_hv_set_cstr(hv, "msg\"key\\1\n", (dtl_dv_t*) dtl_sv_make_cstr(raw_val), false);
+
+   // Empty string value
+   dtl_hv_set_cstr(hv, "empty", (dtl_dv_t*) dtl_sv_make_cstr(""), false);
+
+   // String containing an embedded NUL byte
+   adt_str_t *with_nul = adt_str_new();
+   adt_str_push_code_point(with_nul, 'a');
+   adt_str_push_code_point(with_nul, 0x0000u);
+   adt_str_push_code_point(with_nul, 'b');
+   dtl_hv_set_cstr(hv, "nul", (dtl_dv_t*) dtl_sv_make_str(with_nul), false);
+   adt_str_delete(with_nul);
+
+   adt_str_t *output = dtl_json_dumps((dtl_dv_t*) hv, 0, true);
+   CuAssertPtrNotNull(tc, output);
+   CuAssertIntEquals(tc, ADT_STR_ENCODING_UTF8, adt_str_getEncoding(output));
+   CuAssertStrEquals(tc,
+      "{\"empty\": \"\", \"msg\\\"key\\\\1\\n\": \"line1\\nline2\\t\\\"quoted\\\"\\\\path\\r\\b\\f\\u0001Malm\xC3\xB6\", \"nul\": \"a\\u0000b\"}",
+      adt_str_cstr(output));
+
+   // Round-trip back through dtl_json_loads()
+   dtl_dv_t *parsed = dtl_json_loads(output);
+   CuAssertPtrNotNull(tc, parsed);
+   CuAssertIntEquals(tc, DTL_DV_HASH, dtl_dv_type(parsed));
+   dtl_hv_t *parsed_hv = (dtl_hv_t*) parsed;
+
+   dtl_sv_t *parsed_msg = (dtl_sv_t*) dtl_hv_get_cstr(parsed_hv, "msg\"key\\1\n");
+   CuAssertPtrNotNull(tc, parsed_msg);
+   CuAssertStrEquals(tc, raw_val, dtl_sv_to_cstr(parsed_msg, NULL));
+
+   dtl_sv_t *parsed_empty = (dtl_sv_t*) dtl_hv_get_cstr(parsed_hv, "empty");
+   CuAssertPtrNotNull(tc, parsed_empty);
+   CuAssertStrEquals(tc, "", dtl_sv_to_cstr(parsed_empty, NULL));
+
+   dtl_sv_t *parsed_nul = (dtl_sv_t*) dtl_hv_get_cstr(parsed_hv, "nul");
+   CuAssertPtrNotNull(tc, parsed_nul);
+   adt_str_t *parsed_nul_str = dtl_sv_to_str(parsed_nul, NULL);
+   CuAssertPtrNotNull(tc, parsed_nul_str);
+   CuAssertIntEquals(tc, 3, adt_str_size(parsed_nul_str));
+   CuAssertIntEquals(tc, 'a', adt_str_data(parsed_nul_str)[0]);
+   CuAssertIntEquals(tc, 0, adt_str_data(parsed_nul_str)[1]);
+   CuAssertIntEquals(tc, 'b', adt_str_data(parsed_nul_str)[2]);
+
+   adt_str_delete(parsed_nul_str);
+   dtl_dec_ref(parsed);
+   adt_str_delete(output);
+   dtl_dec_ref(hv);
 }

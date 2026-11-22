@@ -125,8 +125,12 @@ dtl_dv_t* dtl_json_loads(const adt_str_t *str)
    if (str != NULL)
    {
       const uint8_t *begin = (const uint8_t*) adt_str_data(str);
-      const uint8_t *end = begin + adt_str_length(str);
-      return dtl_json_load_bstr(begin, end);
+      const int32_t size = adt_str_size(str);
+      if ((begin != NULL) && (size > 0))
+      {
+         const uint8_t *end = begin + size;
+         return dtl_json_load_bstr(begin, end);
+      }
    }
    return NULL;
 }
@@ -458,7 +462,7 @@ static const uint8_t *dtl_json_reader_parse_block(dtl_json_reader_t *self, const
                if ((inner_result != NULL) && (inner_result > next))
                {
                   next = inner_result;
-                  if (adt_str_length(&self->data->object_key) == 0)
+                  if (adt_str_size(&self->data->object_key) == 0)
                   {
                      self->parse_state = PARSE_STATE_ERROR;
                      self->last_error = DTL_JSON_EMPTY_KEY_ERROR;

@@ -61,6 +61,8 @@ static dtl_error_t dtl_json_writer_write_sv(dtl_json_writer_t *self, const dtl_s
 static dtl_error_t dtl_json_writer_write_av(dtl_json_writer_t *self, const dtl_av_t *av, bool indent_enable);
 static dtl_error_t dtl_json_writer_write_hv(dtl_json_writer_t *self, const dtl_hv_t *hv, bool indent_enable);
 static void dtl_json_writer_print(dtl_json_writer_t *self, const char *str);
+static void dtl_json_writer_write_bytes(dtl_json_writer_t *self, const uint8_t *data, size_t len);
+static void dtl_json_writer_write_json_string(dtl_json_writer_t *self, const uint8_t *data, size_t len);
 static void dtl_json_writer_putc(dtl_json_writer_t *self, char c);
 static void dtl_json_writer_indented_cstr(dtl_json_writer_t *self, const char *str);
 static void dtl_json_writer_write_indent_str(dtl_json_writer_t *self);
@@ -346,12 +348,13 @@ static dtl_error_t dtl_json_writer_write_sv(dtl_json_writer_t *self, const dtl_s
       break;
    case DTL_SV_STR:
       {
-         const char *val_str = dtl_sv_to_cstr((dtl_sv_t*) sv, &ok);
+         adt_str_t *val_str = dtl_sv_to_str(sv, &ok);
          if (ok && (val_str != NULL))
          {
-            dtl_json_writer_putc(self, '"');
-            dtl_json_writer_print(self, val_str);
-            dtl_json_writer_putc(self, '"');
+            const uint8_t *data = adt_str_data(val_str);
+            const int32_t size = adt_str_size(val_str);
+            dtl_json_writer_write_json_string(self, data, (size > 0) ? (size_t) size : 0u);
+            adt_str_delete(val_str);
          }
          else
          {
@@ -472,9 +475,8 @@ static dtl_error_t dtl_json_writer_write_hv(dtl_json_writer_t *self, const dtl_h
                {
                   dtl_json_writer_print(self, separator_str);
                }
-               dtl_json_writer_putc(self, '"');
-               dtl_json_writer_print(self, key);
-               dtl_json_writer_print(self, "\": ");
+               dtl_json_writer_write_json_string(self, (const uint8_t*) key, strlen(key));
+               dtl_json_writer_print(self, ": ");
                dtl_dv_t *value = (dtl_dv_t*) dtl_hv_get_cstr(hv, key);
                dtl_json_writer_write_dv(self, value, true);
             }
@@ -491,9 +493,8 @@ static dtl_error_t dtl_json_writer_write_hv(dtl_json_writer_t *self, const dtl_h
             if (ok)
             {
                dtl_json_writer_write_indent_str(self);
-               dtl_json_writer_putc(self, '"');
-               dtl_json_writer_print(self, key);
-               dtl_json_writer_print(self, "\": ");
+               dtl_json_writer_write_json_string(self, (const uint8_t*) key, strlen(key));
+               dtl_json_writer_print(self, ": ");
                dtl_dv_t *value = (dtl_dv_t*) dtl_hv_get_cstr(hv, key);
                dtl_json_writer_write_dv(self, value, false);
                if (i < (num_keys - 1))
@@ -523,15 +524,79 @@ static void dtl_json_writer_print(dtl_json_writer_t *self, const char *str)
    }
 }
 
-static void dtl_json_writer_putc(dtl_json_writer_t *self, char c)
+static void dtl_json_writer_write_bytes(dtl_json_writer_t *self, const uint8_t *data, size_t len)
 {
+   if ((len == 0u) || (data == NULL))
+   {
+      return;
+   }
    if (self->dest_file != NULL)
    {
-      fputc(c, self->dest_file);
+      fwrite(data, 1u, len, self->dest_file);
    }
    else
    {
-      adt_str_push(self->dest_str, c);
+      adt_str_append_bstr(self->dest_str, data, data + len);
+   }
+}
+
+static void dtl_json_writer_write_json_string(dtl_json_writer_t *self, const uint8_t *data, size_t len)
+{
+   size_t run_start = 0u;
+   size_t i;
+
+   dtl_json_writer_putc(self, '"');
+   for (i = 0u; i < len; i++)
+   {
+      const uint8_t c = data[i];
+      const char *esc = NULL;
+      char ubuf[7];
+
+      switch (c)
+      {
+      case '"':  esc = "\\\""; break;
+      case '\\': esc = "\\\\"; break;
+      case '\b': esc = "\\b"; break;
+      case '\f': esc = "\\f"; break;
+      case '\n': esc = "\\n"; break;
+      case '\r': esc = "\\r"; break;
+      case '\t': esc = "\\t"; break;
+      default:
+         if (c < 0x20u)
+         {
+            snprintf(ubuf, sizeof(ubuf), "\\u%04x", (unsigned int) c);
+            esc = ubuf;
+         }
+         break;
+      }
+
+      if (esc != NULL)
+      {
+         if (i > run_start)
+         {
+            dtl_json_writer_write_bytes(self, data + run_start, i - run_start);
+         }
+         dtl_json_writer_print(self, esc);
+         run_start = i + 1u;
+      }
+   }
+   if (len > run_start)
+   {
+      dtl_json_writer_write_bytes(self, data + run_start, len - run_start);
+   }
+   dtl_json_writer_putc(self, '"');
+}
+
+static void dtl_json_writer_putc(dtl_json_writer_t *self, char c)
+{
+   const unsigned char uc = (unsigned char) c;
+   if (self->dest_file != NULL)
+   {
+      fputc((int) uc, self->dest_file);
+   }
+   else
+   {
+      adt_str_push(self->dest_str, (int) uc);
    }
 }
 

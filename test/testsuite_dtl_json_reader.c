@@ -43,6 +43,7 @@ static void test_json_read_object(CuTest* tc);
 static void test_json_read_object_with_array(CuTest* tc);
 static void test_json_read_array_of_objects(CuTest* tc);
 static void test_json_loads(CuTest* tc);
+static void test_json_loads_utf8(CuTest* tc);
 static void test_json_load_file(CuTest* tc);
 static void test_json_read_errors(CuTest* tc);
 static void test_json_read_null_args(CuTest* tc);
@@ -71,6 +72,7 @@ CuSuite* testsuite_dtl_json_reader(void)
    SUITE_ADD_TEST(suite, test_json_read_object_with_array);
    SUITE_ADD_TEST(suite, test_json_read_array_of_objects);
    SUITE_ADD_TEST(suite, test_json_loads);
+   SUITE_ADD_TEST(suite, test_json_loads_utf8);
    SUITE_ADD_TEST(suite, test_json_load_file);
    SUITE_ADD_TEST(suite, test_json_read_errors);
    SUITE_ADD_TEST(suite, test_json_read_null_args);
@@ -614,6 +616,35 @@ static void test_json_loads(CuTest* tc)
    dtl_sv_t *sv = (dtl_sv_t*) dtl_hv_get_cstr(hv, "test");
    CuAssertPtrNotNull(tc, sv);
    CuAssertIntEquals(tc, 42, dtl_sv_to_i32(sv, NULL));
+
+   dtl_dec_ref(result);
+   adt_str_delete(str);
+}
+
+static void test_json_loads_utf8(CuTest* tc)
+{
+   adt_str_t *empty = adt_str_new();
+   CuAssertPtrNotNull(tc, empty);
+   CuAssertPtrEquals(tc, NULL, dtl_json_loads(empty));
+   adt_str_delete(empty);
+
+   // Multi-byte UTF-8 keys and values where adt_str_size() > adt_str_length()
+   adt_str_t *str = adt_str_new_cstr("{\"stad\": \"Malm\xC3\xB6\", \"\xE6\x97\xA5\xE6\x9C\xAC\": \"\xF0\x9F\x98\x80\"}");
+   CuAssertPtrNotNull(tc, str);
+   CuAssertIntEquals(tc, ADT_STR_ENCODING_UTF8, adt_str_getEncoding(str));
+   CuAssertTrue(tc, adt_str_size(str) > adt_str_length(str));
+
+   dtl_dv_t *result = dtl_json_loads(str);
+   CuAssertPtrNotNull(tc, result);
+   CuAssertIntEquals(tc, DTL_DV_HASH, dtl_dv_type(result));
+
+   dtl_hv_t *hv = (dtl_hv_t*) result;
+   dtl_sv_t *city = (dtl_sv_t*) dtl_hv_get_cstr(hv, "stad");
+   dtl_sv_t *emoji = (dtl_sv_t*) dtl_hv_get_cstr(hv, "\xE6\x97\xA5\xE6\x9C\xAC");
+   CuAssertPtrNotNull(tc, city);
+   CuAssertPtrNotNull(tc, emoji);
+   CuAssertStrEquals(tc, "Malm\xC3\xB6", dtl_sv_to_cstr(city, NULL));
+   CuAssertStrEquals(tc, "\xF0\x9F\x98\x80", dtl_sv_to_cstr(emoji, NULL));
 
    dtl_dec_ref(result);
    adt_str_delete(str);
