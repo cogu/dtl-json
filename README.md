@@ -41,22 +41,22 @@ cd dtl-json
 
 First clone this repo and its dependencies into a common directory (such as `~/repo`) as seen above. Alternatively the repos can be submodules of a top-level repo (as seen in [cogu/c-apx](https://github.com/cogu/c-apx)).
 
-### Using CMake Presets (Clang 18 + Ninja)
+### Using CMake Presets (Clang + Ninja)
+
+The presets use `cmake/clang-toolchain.cmake` to auto-detect Clang (`clang-22`, `clang-21`, or `clang`) and the matching `clang-tidy` version. Pass `-DDTL_JSON_CLANG_VERSION=21` (or `22`) to pin a specific major version.
 
 ```bash
 # Run unit tests
-cmake --preset clang-test
-cmake --build --preset clang-test
-ctest --preset clang-test
+cmake --preset clang-test && cmake --build --preset clang-test && ctest --preset clang-test
+
+# Pin a specific Clang version (for example: Clang 21)
+cmake --preset clang-test -DDTL_JSON_CLANG_VERSION=21
 
 # Address and Undefined Behavior Sanitizers (ASan + UBSan)
-cmake --preset clang-asan
-cmake --build --preset clang-asan
-ctest --preset clang-asan
+cmake --preset clang-asan && cmake --build --preset clang-asan && ctest --preset clang-asan
 
 # Static Analysis
-cmake --preset clang-tidy
-cmake --build --preset clang-tidy
+cmake --preset clang-tidy && cmake --build --preset clang-tidy
 ```
 
 ### Manual CMake Workflows (Linux and Windows)

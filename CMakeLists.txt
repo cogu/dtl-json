@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.20)
+cmake_minimum_required(VERSION 3.28)
 
 project(dtl_json LANGUAGES C VERSION 0.3.0)
 
@@ -27,6 +27,28 @@ if(CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME)
     option(UNIT_TEST "Unit Test Build" OFF)
     option(LEAK_CHECK "Memory Leak Detection" OFF)
     option(DTL_JSON_BUILD_EXAMPLE "Build Example Application" OFF)
+    option(DTL_JSON_ENABLE_CLANG_TIDY "Enable clang-tidy static analysis" OFF)
+endif()
+
+if(CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME AND DTL_JSON_ENABLE_CLANG_TIDY AND NOT CMAKE_C_CLANG_TIDY)
+    set(_dtl_json_tidy_candidates)
+    if(DTL_JSON_CLANG_VERSION)
+        list(APPEND _dtl_json_tidy_candidates "clang-tidy-${DTL_JSON_CLANG_VERSION}")
+    else()
+        if(CMAKE_C_COMPILER_ID MATCHES "Clang" AND CMAKE_C_COMPILER_VERSION MATCHES "^([0-9]+)")
+            list(APPEND _dtl_json_tidy_candidates "clang-tidy-${CMAKE_MATCH_1}")
+        endif()
+        list(APPEND _dtl_json_tidy_candidates clang-tidy-22 clang-tidy-21 clang-tidy)
+        list(REMOVE_DUPLICATES _dtl_json_tidy_candidates)
+    endif()
+
+    find_program(DTL_JSON_CLANG_TIDY_EXECUTABLE NAMES ${_dtl_json_tidy_candidates})
+    if(NOT DTL_JSON_CLANG_TIDY_EXECUTABLE)
+        message(FATAL_ERROR "DTL_JSON_ENABLE_CLANG_TIDY is ON, but no matching clang-tidy executable was found (searched: ${_dtl_json_tidy_candidates}).")
+    endif()
+
+    message(STATUS "Using clang-tidy: ${DTL_JSON_CLANG_TIDY_EXECUTABLE}")
+    set(CMAKE_C_CLANG_TIDY "${DTL_JSON_CLANG_TIDY_EXECUTABLE}")
 endif()
 
 set(DTL_JSON_SANITIZERS "" CACHE STRING "Comma-separated sanitizers to enable (for example: address,undefined or thread)")
