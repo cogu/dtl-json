@@ -1,27 +1,28 @@
 /*****************************************************************************
-* \file      dtl_json.h
-* \author    Conny Gustafsson
-* \date      2019-07-02
-* \brief     DTL-powered JSON parser and writer
-*
-* Copyright (c) 2019-2026 Conny Gustafsson
-* SPDX-License-Identifier: MIT
-* See LICENSE in project root for full license terms.
-******************************************************************************/
+ * \file      dtl_json.h
+ * \author    Conny Gustafsson
+ * \date      2019-07-02
+ * \brief     DTL-powered JSON parser and writer
+ *
+ * Copyright (c) 2019-2026 Conny Gustafsson
+ * SPDX-License-Identifier: MIT
+ * See LICENSE in project root for full license terms.
+ ******************************************************************************/
 #ifndef DTL_JSON_H_
 #define DTL_JSON_H_
 
 //////////////////////////////////////////////////////////////////////////////
 // INCLUDES
 //////////////////////////////////////////////////////////////////////////////
-#include <stdio.h>
-#include <stdint.h>
-#include <stdbool.h>
-#include "dtl_type.h"
 #include "adt_str.h"
+#include "dtl_type.h"
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
 
 #ifdef __cplusplus
-extern "C" {
+extern "C"
+{
 #endif
 
 //////////////////////////////////////////////////////////////////////////////
@@ -29,12 +30,12 @@ extern "C" {
 //////////////////////////////////////////////////////////////////////////////
 typedef int32_t dtl_json_error_t;
 
-#define DTL_JSON_NO_ERROR                 ((dtl_json_error_t) 0) /**< No error */
-#define DTL_JSON_MEM_ERROR                ((dtl_json_error_t) 1) /**< Memory allocation error */
-#define DTL_JSON_UNEXPECTED_CHAR_ERROR    ((dtl_json_error_t) 2) /**< Unexpected character in input */
-#define DTL_JSON_UNEXPECTED_EOB_ERROR     ((dtl_json_error_t) 3) /**< Premature end of buffer */
-#define DTL_JSON_EMPTY_KEY_ERROR          ((dtl_json_error_t) 4) /**< Empty object key error */
-#define DTL_JSON_UNMATCHED_STRING_LITERAL ((dtl_json_error_t) 5) /**< Unmatched string literal */
+#define DTL_JSON_NO_ERROR ((dtl_json_error_t)0) /**< No error */
+#define DTL_JSON_MEM_ERROR ((dtl_json_error_t)1) /**< Memory allocation error */
+#define DTL_JSON_UNEXPECTED_CHAR_ERROR ((dtl_json_error_t)2) /**< Unexpected character in input */
+#define DTL_JSON_UNEXPECTED_EOB_ERROR ((dtl_json_error_t)3) /**< Premature end of buffer */
+#define DTL_JSON_EMPTY_KEY_ERROR ((dtl_json_error_t)4) /**< Empty object key error */
+#define DTL_JSON_UNMATCHED_STRING_LITERAL ((dtl_json_error_t)5) /**< Unmatched string literal */
 
 //////////////////////////////////////////////////////////////////////////////
 // PUBLIC FUNCTION PROTOTYPES
@@ -59,7 +60,7 @@ dtl_error_t dtl_json_dump(const dtl_dv_t *dv, FILE *fh, int32_t indent, bool sor
  * \param sort_keys If true, object keys are sorted alphabetically before writing.
  * \return Pointer to newly allocated adt_str_t, or NULL on failure. Caller owns the returned string.
  */
-adt_str_t* dtl_json_dumps(const dtl_dv_t *dv, int32_t indent, bool sort_keys);
+adt_str_t *dtl_json_dumps(const dtl_dv_t *dv, int32_t indent, bool sort_keys);
 
 /**
  * \brief Parses a JSON document from an open file handle.
@@ -67,7 +68,7 @@ adt_str_t* dtl_json_dumps(const dtl_dv_t *dv, int32_t indent, bool sort_keys);
  * \param fh File handle open for reading.
  * \return Pointer to parsed dtl_dv_t, or NULL on error. Caller must release with dtl_dec_ref().
  */
-dtl_dv_t* dtl_json_load(FILE *fh);
+dtl_dv_t *dtl_json_load(FILE *fh);
 
 /**
  * \brief Parses a JSON document from an adt_str_t string.
@@ -75,7 +76,7 @@ dtl_dv_t* dtl_json_load(FILE *fh);
  * \param str String containing JSON text.
  * \return Pointer to parsed dtl_dv_t, or NULL on error. Caller must release with dtl_dec_ref().
  */
-dtl_dv_t* dtl_json_loads(const adt_str_t *str);
+dtl_dv_t *dtl_json_loads(const adt_str_t *str);
 
 /**
  * \brief Parses a JSON document from a null-terminated C string.
@@ -83,7 +84,7 @@ dtl_dv_t* dtl_json_loads(const adt_str_t *str);
  * \param str Null-terminated string containing JSON text.
  * \return Pointer to parsed dtl_dv_t, or NULL on error. Caller must release with dtl_dec_ref().
  */
-dtl_dv_t* dtl_json_load_cstr(const char *str);
+dtl_dv_t *dtl_json_load_cstr(const char *str);
 
 /**
  * \brief Parses a JSON document from a bounded byte buffer.
@@ -92,7 +93,7 @@ dtl_dv_t* dtl_json_load_cstr(const char *str);
  * \param end Pointer to one byte past the end of the buffer.
  * \return Pointer to parsed dtl_dv_t, or NULL on error. Caller must release with dtl_dec_ref().
  */
-dtl_dv_t* dtl_json_load_bstr(const uint8_t *begin, const uint8_t *end);
+dtl_dv_t *dtl_json_load_bstr(const uint8_t *begin, const uint8_t *end);
 
 #ifdef __cplusplus
 }
