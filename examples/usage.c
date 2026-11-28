@@ -16,13 +16,6 @@
 #include <stdlib.h>
 #include <stdbool.h>
 #include "dtl_json.h"
-#ifdef MEM_LEAK_CHECK
-#include "CMemLeak.h"
-void vfree(void *arg)
-{
-   free(arg);
-}
-#endif
 
 //////////////////////////////////////////////////////////////////////////////
 // PRIVATE FUNCTION PROTOTYPES

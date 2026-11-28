@@ -19,9 +19,6 @@
 #include "dtl_json.h"
 #include "filestream.h"
 
-#ifdef MEM_LEAK_CHECK
-#include "CMemLeak.h"
-#endif
 
 //////////////////////////////////////////////////////////////////////////////
 // PRIVATE FUNCTION PROTOTYPES

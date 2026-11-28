@@ -19,9 +19,6 @@
 #include <inttypes.h>
 #include "dtl_json.h"
 #include "adt_bytearray.h"
-#ifdef MEM_LEAK_CHECK
-#include "CMemLeak.h"
-#endif
 
 //////////////////////////////////////////////////////////////////////////////
 // PRIVATE CONSTANTS AND DATA TYPES

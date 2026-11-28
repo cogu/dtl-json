@@ -25,7 +25,6 @@ if(CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME)
     endif()
 
     option(UNIT_TEST "Unit Test Build" OFF)
-    option(LEAK_CHECK "Memory Leak Detection" OFF)
     option(DTL_JSON_BUILD_EXAMPLE "Build Example Application" OFF)
     option(DTL_JSON_ENABLE_CLANG_TIDY "Enable clang-tidy static analysis" OFF)
 endif()
@@ -65,10 +64,6 @@ endif()
 
 if (UNIT_TEST)
     message(STATUS "UNIT_TEST=${UNIT_TEST} (DTL_JSON)")
-endif()
-
-if (LEAK_CHECK)
-    message(STATUS "LEAK_CHECK=${LEAK_CHECK} (DTL_JSON)")
 endif()
 
 # Dependencies
@@ -124,11 +119,6 @@ if (UNIT_TEST)
     target_compile_definitions(dtl_json PRIVATE UNIT_TEST)
 endif()
 
-if (LEAK_CHECK)
-    target_compile_definitions(dtl_json PRIVATE MEM_LEAK_CHECK)
-    target_link_libraries(dtl_json PRIVATE cutil)
-endif()
-
 target_link_libraries(dtl_json PUBLIC dtl_type adt PRIVATE bstr cutil)
 target_include_directories(dtl_json PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 ###
@@ -149,11 +139,6 @@ if(CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME)
             "${CMAKE_CURRENT_SOURCE_DIR}/test"
         )
         target_compile_definitions(dtl_json_unit PRIVATE UNIT_TEST)
-
-        if (LEAK_CHECK)
-            target_compile_definitions(dtl_json_unit PRIVATE MEM_LEAK_CHECK)
-            target_link_libraries(dtl_json_unit PRIVATE cutil)
-        endif()
 
         enable_testing()
         add_test(NAME dtl_json_unit COMMAND dtl_json_unit)

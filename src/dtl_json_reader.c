@@ -21,9 +21,6 @@
 #include "adt_bytearray.h"
 #include "adt_stack.h"
 #include "filestream.h"
-#ifdef MEM_LEAK_CHECK
-#include "CMemLeak.h"
-#endif
 
 //////////////////////////////////////////////////////////////////////////////
 // PRIVATE CONSTANTS AND DATA TYPES

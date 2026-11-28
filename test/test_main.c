@@ -15,9 +15,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "CuTest.h"
-#ifdef MEM_LEAK_CHECK
-#include "CMemLeak.h"
-#endif
 
 CuSuite* testsuite_dtl_json_writer(void);
 CuSuite* testsuite_dtl_json_reader(void);
@@ -43,10 +40,3 @@ int main(void)
    run_all_tests();
    return 0;
 }
-
-#ifdef MEM_LEAK_CHECK
-void vfree(void *arg)
-{
-   free(arg);
-}
-#endif
