@@ -1,7 +1,11 @@
 ![unit tests](https://github.com/cogu/dtl-json/workflows/unit%20tests/badge.svg)
+[![Documentation Status](https://readthedocs.org/projects/dtl-json/badge/?version=latest)](https://dtl-json.readthedocs.io/en/latest/?badge=latest)
 
 # dtl-json
+
 This is a JSON parser and writer library built on top of [dtl-type](https://github.com/cogu/dtl-type).
+
+Online documentation and API reference: **[dtl-json.readthedocs.io](https://dtl-json.readthedocs.io/en/latest/)**
 
 ## Where is it used?
 
