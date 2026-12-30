@@ -11,6 +11,7 @@ Overview
 * **JSON Objects** are represented as ``dtl_hv_t`` (hash values / string-keyed maps).
 * **JSON Arrays** are represented as ``dtl_av_t`` (array values / dynamic arrays).
 * **JSON Strings, Numbers, and Booleans** are represented as ``dtl_sv_t`` (scalar values).
+* **Byte Arrays** (``DTL_SV_BYTEARRAY``) serialize as JSON arrays of unsigned byte integers (``0``..``255``).
 * **JSON null** is represented as the singleton null object ``dtl_dv_null()``.
 
 Memory Ownership

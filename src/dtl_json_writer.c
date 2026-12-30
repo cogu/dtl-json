@@ -55,6 +55,7 @@ static void dtl_json_writer_decrease_indent(dtl_json_writer_t *self);
 static void dtl_json_writer_grow_indent_array(dtl_json_writer_t *self);
 static dtl_error_t dtl_json_writer_write_dv(dtl_json_writer_t *self, const dtl_dv_t *dv, bool indent_enable);
 static dtl_error_t dtl_json_writer_write_sv(dtl_json_writer_t *self, const dtl_sv_t *sv, bool indent_enable);
+static dtl_error_t dtl_json_writer_write_bytearray(dtl_json_writer_t *self, const adt_bytearray_t *ba);
 static dtl_error_t dtl_json_writer_write_av(dtl_json_writer_t *self, const dtl_av_t *av, bool indent_enable);
 static dtl_error_t dtl_json_writer_write_hv(dtl_json_writer_t *self, const dtl_hv_t *hv, bool indent_enable);
 static void dtl_json_writer_print(dtl_json_writer_t *self, const char *str);
@@ -350,9 +351,74 @@ static dtl_error_t dtl_json_writer_write_sv(dtl_json_writer_t *self, const dtl_s
     }
   }
   break;
+  case DTL_SV_BYTEARRAY: {
+    const adt_bytearray_t *ba = dtl_sv_get_bytearray(sv);
+    return dtl_json_writer_write_bytearray(self, ba);
+  }
   default:
     break;
   }
+  return DTL_NO_ERROR;
+}
+
+static dtl_error_t dtl_json_writer_write_bytearray(dtl_json_writer_t *self, const adt_bytearray_t *ba)
+{
+  char buf[TMP_BUF_SIZE];
+  uint32_t const len = (ba != NULL) ? adt_bytearray_length(ba) : 0u;
+  const uint8_t *data = (ba != NULL) ? adt_bytearray_data(ba) : NULL;
+
+  dtl_json_writer_putc(self, '[');
+  if ((len > 0u) && (data != NULL))
+  {
+    dtl_json_writer_increase_indent(self);
+    if (self->current_indent == 0)
+    {
+      for (uint32_t i = 0u; i < len; ++i)
+      {
+        if (i > 0u)
+        {
+          dtl_json_writer_print(self, ", ");
+        }
+        if (self->dest_file != NULL)
+        {
+          fprintf(self->dest_file, "%u", (unsigned int)data[i]);
+        }
+        else
+        {
+          snprintf(buf, sizeof(buf), "%u", (unsigned int)data[i]);
+          adt_str_append_cstr(self->dest_str, buf);
+        }
+      }
+    }
+    else
+    {
+      dtl_json_writer_print(self, self->newline_str);
+      for (uint32_t i = 0u; i < len; ++i)
+      {
+        dtl_json_writer_write_indent_str(self);
+        if (self->dest_file != NULL)
+        {
+          fprintf(self->dest_file, "%u", (unsigned int)data[i]);
+        }
+        else
+        {
+          snprintf(buf, sizeof(buf), "%u", (unsigned int)data[i]);
+          adt_str_append_cstr(self->dest_str, buf);
+        }
+        if (i + 1u < len)
+        {
+          dtl_json_writer_putc(self, ',');
+        }
+        dtl_json_writer_print(self, self->newline_str);
+      }
+    }
+    dtl_json_writer_decrease_indent(self);
+    if (self->indent_width > 0)
+    {
+      dtl_json_writer_write_indent_str(self);
+    }
+  }
+  dtl_json_writer_putc(self, ']');
   return DTL_NO_ERROR;
 }
 

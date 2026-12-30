@@ -46,6 +46,8 @@ static void test_json_write_utf8_string_list_with_indent(CuTest *tc);
 static void test_json_write_escaped_strings_and_roundtrip(CuTest *tc);
 static void test_json_dump_file(CuTest *tc);
 static void test_json_write_null_args(CuTest *tc);
+static void test_json_write_bytearray_no_indent(CuTest *tc);
+static void test_json_write_bytearray_with_indent(CuTest *tc);
 
 //////////////////////////////////////////////////////////////////////////////
 // PUBLIC FUNCTIONS
@@ -76,6 +78,8 @@ CuSuite *testsuite_dtl_json_writer(void)
   SUITE_ADD_TEST(suite, test_json_write_escaped_strings_and_roundtrip);
   SUITE_ADD_TEST(suite, test_json_dump_file);
   SUITE_ADD_TEST(suite, test_json_write_null_args);
+  SUITE_ADD_TEST(suite, test_json_write_bytearray_no_indent);
+  SUITE_ADD_TEST(suite, test_json_write_bytearray_with_indent);
 
   return suite;
 }
@@ -730,4 +734,81 @@ static void test_json_write_escaped_strings_and_roundtrip(CuTest *tc)
   dtl_dec_ref(parsed);
   adt_str_delete(output);
   dtl_dec_ref(hv);
+}
+
+static void test_json_write_bytearray_no_indent(CuTest *tc)
+{
+  /* Empty byte array */
+  adt_bytearray_t ba;
+  adt_bytearray_create(&ba);
+  dtl_sv_t *sv = dtl_sv_make_bytearray(&ba);
+  CuAssertPtrNotNull(tc, sv);
+  adt_str_t *output = dtl_json_dumps((dtl_dv_t *)sv, 0, false);
+  CuAssertPtrNotNull(tc, output);
+  CuAssertStrEquals(tc, "[]", adt_str_cstr(output));
+  adt_str_delete(output);
+  dtl_sv_delete(sv);
+  adt_bytearray_destroy(&ba);
+
+  /* Non-empty byte array ("falcon" + 0x00 and 0xFF boundaries) */
+  uint8_t const raw[] = {0u, 102u, 97u, 108u, 99u, 111u, 110u, 255u};
+  adt_bytearray_create(&ba);
+  adt_bytearray_append(&ba, raw, (uint32_t)sizeof(raw));
+  sv = dtl_sv_make_bytearray(&ba);
+  CuAssertPtrNotNull(tc, sv);
+  output = dtl_json_dumps((dtl_dv_t *)sv, 0, false);
+  CuAssertPtrNotNull(tc, output);
+  CuAssertStrEquals(tc, "[0, 102, 97, 108, 99, 111, 110, 255]", adt_str_cstr(output));
+  adt_str_delete(output);
+
+  /* Nested inside a JSON object */
+  dtl_hv_t *hv = dtl_hv_new();
+  CuAssertPtrNotNull(tc, hv);
+  dtl_hv_set_cstr(hv, "payload", (dtl_dv_t *)sv, false);
+  output = dtl_json_dumps((dtl_dv_t *)hv, 0, false);
+  CuAssertPtrNotNull(tc, output);
+  CuAssertStrEquals(tc, "{\"payload\": [0, 102, 97, 108, 99, 111, 110, 255]}", adt_str_cstr(output));
+
+  adt_str_delete(output);
+  dtl_dec_ref(hv);
+  adt_bytearray_destroy(&ba);
+}
+
+static void test_json_write_bytearray_with_indent(CuTest *tc)
+{
+  uint8_t const raw[] = {10u, 20u, 255u};
+  adt_bytearray_t ba;
+  adt_bytearray_create(&ba);
+  adt_bytearray_append(&ba, raw, (uint32_t)sizeof(raw));
+  dtl_sv_t *sv = dtl_sv_make_bytearray(&ba);
+  CuAssertPtrNotNull(tc, sv);
+
+  const char *expected = "[\n"
+                         "   10,\n"
+                         "   20,\n"
+                         "   255\n"
+                         "]";
+  adt_str_t *output = dtl_json_dumps((dtl_dv_t *)sv, 3, false);
+  CuAssertPtrNotNull(tc, output);
+  CuAssertStrEquals(tc, expected, adt_str_cstr(output));
+  adt_str_delete(output);
+
+  /* Also verify inside an indented object */
+  dtl_hv_t *hv = dtl_hv_new();
+  CuAssertPtrNotNull(tc, hv);
+  dtl_hv_set_cstr(hv, "b", (dtl_dv_t *)sv, false);
+  const char *expected_obj = "{\n"
+                             "   \"b\": [\n"
+                             "      10,\n"
+                             "      20,\n"
+                             "      255\n"
+                             "   ]\n"
+                             "}";
+  output = dtl_json_dumps((dtl_dv_t *)hv, 3, false);
+  CuAssertPtrNotNull(tc, output);
+  CuAssertStrEquals(tc, expected_obj, adt_str_cstr(output));
+
+  adt_str_delete(output);
+  dtl_dec_ref(hv);
+  adt_bytearray_destroy(&ba);
 }
